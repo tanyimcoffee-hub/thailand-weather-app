@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>พยากรณ์อากาศประเทศไทย (Click Camp 17 Theme)</title>
+  <!-- ฟอนต์ Unbounded และ Prompt -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Unbounded:wght@600;800&display=swap" rel="stylesheet" />
+  <!-- Leaflet.js CSS สำหรับแผนที่ Interactive -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- Chart.js และ Leaflet.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+  <!-- เลเยอร์พื้นหลังอวกาศ: ดวงดาว, ดาวตก, ดาวหาง, และเมฆเนบิวลา (ไม่บังหน้าจอ) -->
+  <div class="space-bg" aria-hidden="true">
+    <div class="stars-layer"></div>
+    <span class="shooting-star s1"></span>
+    <span class="shooting-star s2"></span>
+    <span class="shooting-star s3"></span>
+    <span class="comet c1"></span>
+    <span class="comet c2"></span>
+  </div>
+
+  <div class="clouds-bg" aria-hidden="true">
+    <div class="cloud cloud-1"></div>
+    <div class="cloud cloud-2"></div>
+    <div class="cloud cloud-3"></div>
+  </div>
+
+  <!-- ตัวละครเสริมลอยข้าง ๆ หน้าจอแบบไม่บังการคลิก -->
+  <div class="floating-mascots" aria-hidden="true">
+    <svg class="side-bird sb-1" viewBox="0 0 100 100">
+      <circle cx="50" cy="54" r="30" fill="#ff7043" stroke="#2a0f63" stroke-width="3" />
+      <circle cx="40" cy="48" r="7" fill="#fff" /><circle cx="60" cy="48" r="7" fill="#fff" />
+      <circle cx="41" cy="48" r="3" fill="#1a1a1a" /><circle cx="59" cy="48" r="3" fill="#1a1a1a" />
+      <polygon points="50,52 42,61 58,61" fill="#ffd76a" />
+      <circle cx="50" cy="54" r="38" fill="rgba(134,212,255,0.12)" stroke="rgba(255,255,255,0.6)" stroke-width="2" />
+    </svg>
+    <svg class="side-bird sb-2" viewBox="0 0 100 100">
+      <circle cx="50" cy="54" r="28" fill="#66bb6a" stroke="#2a0f63" stroke-width="3" />
+      <ellipse cx="50" cy="60" rx="12" ry="9" fill="#a5d6a7" stroke="#2a0f63" stroke-width="2" />
+      <circle cx="45" cy="60" r="2.5" fill="#1b5e20" /><circle cx="55" cy="60" r="2.5" fill="#1b5e20" />
+      <circle cx="38" cy="46" r="6" fill="#fff" /><circle cx="62" cy="46" r="6" fill="#fff" />
+      <circle cx="39" cy="46" r="2.8" fill="#1a1a1a" /><circle cx="61" cy="46" r="2.8" fill="#1a1a1a" />
+      <circle cx="50" cy="54" r="38" fill="rgba(134,212,255,0.12)" stroke="rgba(255,255,255,0.6)" stroke-width="2" />
+    </svg>
+    <svg class="side-bird sb-3" viewBox="0 0 100 100">
+      <circle cx="50" cy="54" r="29" fill="#ec407a" stroke="#2a0f63" stroke-width="3" />
+      <circle cx="40" cy="48" r="7" fill="#fff" /><circle cx="60" cy="48" r="7" fill="#fff" />
+      <circle cx="41" cy="48" r="3" fill="#1a1a1a" /><circle cx="59" cy="48" r="3" fill="#1a1a1a" />
+      <polygon points="50,51 42,60 58,60" fill="#ffd76a" />
+      <circle cx="50" cy="54" r="38" fill="rgba(134,212,255,0.12)" stroke="rgba(255,255,255,0.6)" stroke-width="2" />
+    </svg>
+    <svg class="side-bird sb-4" viewBox="0 0 100 100">
+      <circle cx="50" cy="54" r="30" fill="#78909c" stroke="#2a0f63" stroke-width="3" />
+      <path d="M30 40 L48 46 L48 50 L29 44 Z" fill="#263238" />
+      <path d="M70 40 L52 46 L52 50 L71 44 Z" fill="#263238" />
+      <circle cx="41" cy="50" r="6" fill="#fff" /><circle cx="59" cy="50" r="6" fill="#fff" />
+      <circle cx="42" cy="50" r="2.8" fill="#1a1a1a" /><circle cx="58" cy="50" r="2.8" fill="#1a1a1a" />
+      <polygon points="50,53 42,62 58,62" fill="#ffb300" />
+      <circle cx="50" cy="54" r="38" fill="rgba(134,212,255,0.12)" stroke="rgba(255,255,255,0.6)" stroke-width="2" />
+    </svg>
+  </div>
+
+  <!-- แถบด้านบน -->
+  <header class="topbar">
+    <h1>🌤️ พยากรณ์อากาศประเทศไทย</h1>
+    <div class="topbar-actions">
+      <div class="search-box">
+        <input type="text" id="cityInput" placeholder="ค้นหาจังหวัด/เมือง เช่น Chiang Mai" />
+        <button id="searchBtn">ค้นหา</button>
+      </div>
+      <button id="resetMapBtn" class="reset-btn">🗺️ ดูทั้งประเทศไทย</button>
+    </div>
+  </header>
+
+  <!-- พื้นที่หลัก: แผนที่ตรงกลาง + แผงพยากรณ์ด้านข้าง -->
+  <main class="app-layout">
+    <!-- กล่องแผนที่ประเทศไทย -->
+    <section class="map-card">
+      <div id="thailandMap"></div>
+      <div id="mapHint" class="map-hint">ชี้เพื่อไฮไลต์จังหวัด • คลิกเพื่อซูมดูพยากรณ์อากาศ</div>
+    </section>
+
+    <!-- แผงพยากรณ์อากาศด้านข้าง (เลื่อนเข้ามาเมื่อคลิกจังหวัด) -->
+    <aside id="weatherPanel" class="weather-panel hidden">
+      <button id="closePanelBtn" class="close-btn" title="ปิดแผง">✕</button>
+      <p id="statusMsg" class="status"></p>
+
+      <!-- แถบเมนูแท็บ -->
+      <div id="tabsContainer" class="tabs hidden">
+        <button class="tab-btn active" data-tab="overview">ภาพรวม & กราฟ</button>
+        <button class="tab-btn" data-tab="forecast">ล่วงหน้า 7 วัน</button>
+      </div>
+
+      <!-- แท็บ 1: ภาพรวมวันนี้ + กราฟ 24 ชม. -->
+      <div id="tab-overview" class="tab-content active hidden">
+        <div id="weatherCard" class="weather-card">
+          <div id="rainContainer" class="rain-container"></div>
+          <h2 id="cityName">-</h2>
+          <div class="temp-row">
+            <span id="weatherIcon" class="icon">☀️</span>
+            <span id="temperature" class="temp">--°C</span>
+          </div>
+          <p id="weatherDesc" class="desc">-</p>
+          <div class="details">
+            <span>💧 ความชื้น: <strong id="humidity">--%</strong></span>
+            <span>💨 ลม: <strong id="windSpeed">-- km/h</strong></span>
+            <span>🌡️ รู้สึกเหมือน: <strong id="feelsLike">--°C</strong></span>
+          </div>
+          <div class="sun-times">
+            <span>🌅 ขึ้น: <strong id="sunrise">--:--</strong></span>
+            <span>🌇 ตก: <strong id="sunset">--:--</strong></span>
+          </div>
+        </div>
+
+        <!-- กราฟ 24 ชั่วโมง แสดงในหน้าแรกเลย -->
+        <div class="chart-card inline-chart">
+          <h3>📊 แนวโน้ม 24 ชั่วโมง</h3>
+          <div class="chart-wrapper">
+            <canvas id="weatherChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- แท็บ 2: พยากรณ์ล่วงหน้า 7 วัน -->
+      <div id="tab-forecast" class="tab-content hidden">
+        <div class="forecast-section">
+          <h3>📅 พยากรณ์ล่วงหน้า 7 วัน</h3>
+          <div id="forecastList" class="forecast-list"></div>
+        </div>
+      </div>
+
+      <!-- ขบวน Angry Birds ทั้ง 5 บ้าน: คลิกแต่ละตัวเพื่อดูข้อมูลเฉพาะด้าน -->
+      <div class="panel-birds-box">
+        <p class="panel-birds-title">🛸 กดน้อง Angry Birds เพื่อดูข้อมูลเพิ่มเติม</p>
+        <div class="panel-birds-row">
+          <img class="bird-mascot bird-red active-bird" data-metric="temp" src="assets/bird-red.png" alt="อุณหภูมิ" title="อุณหภูมิ" />
+          <img class="bird-mascot bird-yellow" data-metric="uv" src="assets/bird-yellow.png" alt="แสง UV" title="แสง UV" />
+          <img class="bird-mascot bird-blue" data-metric="humidity" src="assets/bird-blue.png" alt="ความชื้นและลม" title="ความชื้นและลม" />
+          <img class="bird-mascot bird-black" data-metric="pressure" src="assets/bird-black.png" alt="ความกดอากาศ" title="ความกดอากาศ" />
+          <img class="bird-mascot bird-white" data-metric="aqi" src="assets/bird-aqi.png" alt="ดัชนีคุณภาพอากาศ (AQI)" title="ดัชนีคุณภาพอากาศ (AQI)" />
+        </div>
+        <!-- กล่องแสดงรายละเอียดเมื่อคลิกน้องนก -->
+        <div id="birdMetricDetail" class="bird-metric-detail">
+          เลือกจังหวัดบนแผนที่ แล้วกดน้องนกเพื่อดูรายละเอียดเพิ่มเติม
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
